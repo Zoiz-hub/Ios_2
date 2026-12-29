@@ -10,12 +10,30 @@ workflows:
 
     scripts:
       - name: Check Xcode
-        script: xcodebuild -version
+        script: |
+          xcodebuild -version
+
+      - name: Find Xcode project
+        script: |
+          echo "Searching for Xcode project..."
+          find . -maxdepth 5 -name "*.xcodeproj" -print
+
+          PROJECT=$(find . -maxdepth 5 -name "*.xcodeproj" -print -quit)
+
+          if [ -z "$PROJECT" ]; then
+            echo "ERROR: Xcode project not found!"
+            exit 1
+          fi
+
+          echo "Found project: $PROJECT"
+          echo "PROJECT=$PROJECT" > /tmp/memo_project.txt
 
       - name: Build Memo for iPhone Simulator
         script: |
+          PROJECT=$(cat /tmp/memo_project.txt)
+
           xcodebuild \
-            -project Memo/Memo.xcodeproj \
+            -project "$PROJECT" \
             -scheme Memo \
             -configuration Debug \
             -sdk iphonesimulator \
@@ -25,4 +43,4 @@ workflows:
             build
 
     artifacts:
-      - build/Build/Products/Debug-iphonesimulator/Memo.app
+      - build/Build/Products/Debug-iphonesimulator/*.app
